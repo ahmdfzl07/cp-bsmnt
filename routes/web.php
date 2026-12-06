@@ -22,6 +22,14 @@ Route::get('/portofolio', [PublicController::class, 'portfolio'])->name('portfol
 Route::get('/struktur-organisasi', [PublicController::class, 'organization'])->name('organization.index');
 Route::post('/kontak', [PublicController::class, 'storeInquiry'])->name('contact.store');
 
+// Fallback media route for shared hosting when public/storage symlink is absent
+Route::get('/storage/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
+    abort_if($cleanPath === '' || ! Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath), 404);
+
+    return Illuminate\Support\Facades\Storage::disk('public')->response($cleanPath);
+})->where('path', '.*')->name('storage.fallback');
+
 // Admin Authentication Routes
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
